@@ -1,7 +1,10 @@
+import { Container } from "@/components/ui/container";
+
 export default function Home() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className="text-center text-2xl font-semibold">Site under construction</h1>
-    </main>
+    <Container className="py-24 text-center">
+      <h1 className="text-2xl">Site under construction</h1>
+      <p className="mt-3 text-muted-foreground">Please check back soon.</p>
+    </Container>
   );
 }

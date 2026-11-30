@@ -4,6 +4,8 @@ export const site = {
   shortName: "REPLACE_ME",
   tagline: "Thoughtful guidance for your home and life.",
   description: "Astrology and Vastu consultations, guidance, and curated products.",
+  disclaimer:
+    "Guidance is based on traditional astrology and Vastu principles and is not a substitute for professional medical, legal or financial advice.",
   locale: "en_IN",
   language: "en",
   currency: "INR",
