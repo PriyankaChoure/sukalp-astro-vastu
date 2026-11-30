@@ -1,4 +1,14 @@
-import { business, emailSubjects, shipping, site, whatsappTemplates } from "../src/config";
+import {
+  aboutContent,
+  business,
+  contactContent,
+  emailSubjects,
+  homeContent,
+  legalSettings,
+  shipping,
+  site,
+  whatsappTemplates,
+} from "../src/config";
 import { consultations } from "../src/config/consultations";
 import { products } from "../src/config/products";
 
@@ -24,7 +34,24 @@ function collectPlaceholders(value: unknown, path: string): void {
   }
 }
 
-collectPlaceholders({ site, business, shipping, whatsappTemplates, emailSubjects }, "config");
+collectPlaceholders(
+  {
+    site,
+    business,
+    shipping,
+    whatsappTemplates,
+    emailSubjects,
+    aboutContent,
+    contactContent,
+    homeContent,
+    legalSettings,
+  },
+  "config",
+);
+
+if (!legalSettings.reviewed) {
+  findings.push("legalSettings.reviewed is false (legal pages not yet reviewed by a professional)");
+}
 
 products.forEach((product, index) => {
   if (product.sample === true) {
@@ -38,13 +65,13 @@ consultations.forEach((consultation, index) => {
   }
 });
 
-console.log(
-  `Loaded ${products.length} products and ${consultations.length} consultation categories.`,
+process.stdout.write(
+  `Loaded ${products.length} products and ${consultations.length} consultation categories.\n`,
 );
 
 if (findings.length > 0) {
-  console.log("Configuration findings:");
-  findings.forEach((finding) => console.log(`- ${finding}`));
+  process.stdout.write("Configuration findings:\n");
+  findings.forEach((finding) => process.stdout.write(`- ${finding}\n`));
 }
 
 if (process.argv.includes("--strict") && findings.length > 0) {

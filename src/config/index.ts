@@ -5,6 +5,8 @@ export { theme, type Theme } from "./theme";
 export { navigation } from "./navigation";
 export { business } from "./business";
 export { shipping } from "./shipping";
+export { homeContent, aboutContent, contactContent, type ContentIcon } from "./content";
+export { legalSettings } from "./legal";
 export {
   messagingChannels,
   whatsappTemplates,
