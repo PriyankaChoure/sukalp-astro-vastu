@@ -1,14 +1,417 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Conventions
+//  - Money is stored as integer PAISE. GST rates are Decimal(5,2) percents (convert with .toNumber()).
+//  - Timestamps are UTC. Show them in Asia/Kolkata in the UI.
+//  - Products and consultations live in src/config until M17, so there are NO foreign keys to them.
+//    Bookings and order items store the config id plus a snapshot of name, price and tax details.
+//  - Blog posts live in Sanity (M13), not here.
+
+//  -------------------------------------------------------------------------- 
+//                                     Enums                                   
+//  -------------------------------------------------------------------------- 
+
+enum ConsultationKind {
+  ASTROLOGY
+  VASTU
+}
+
+enum ConsultationMode {
+  PHONE
+  VIDEO
+}
+
+enum ProductType {
+  PHYSICAL
+  DIGITAL
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  PAID // payment received, slot not fixed yet
+  SCHEDULED // slot and meeting link set
+  COMPLETED
+  CANCELLED
+  EXPIRED // never paid
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentPurpose {
+  BOOKING
+  ORDER
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum MessageChannel {
+  WHATSAPP
+  EMAIL
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum FileKind {
+  RECORDING
+  REPORT_PDF
+  OTHER
+}
+
+// -------------------------------------------------------------------------- 
+//                                  Customers                                 
+// -------------------------------------------------------------------------- 
+
+// Built passively from bookings and purchases (no login).
+// email is stored lowercase; whatsappNumber is digits with country code, no "+" (e.g. 919876543210).
+model Customer {
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  whatsappNumber  String    @unique
+  whatsappOptIn   Boolean   @default(false)
+  whatsappOptInAt DateTime?
+  notes           String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  bookings      Booking[]
+  orders        Order[]
+  notifications NotificationLog[]
+
+  @@map("customers")
+}
+
+// -------------------------------------------------------------------------- 
+//                                  Bookings                                  
+// -------------------------------------------------------------------------- 
+
+model Booking {
+  id     String        @id @default(cuid())
+  ref    String        @unique // public reference shown to the customer, e.g. BK-7F3K9Q
+  status BookingStatus @default(PENDING_PAYMENT)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  // Contact snapshot at booking time (the customer record may later change)
+  contactName     String
+  contactEmail    String
+  contactWhatsapp String
+
+  // Consultation snapshot (config id, no foreign key)
+  consultationId    String
+  consultationSlug  String
+  consultationName  String
+  kind              ConsultationKind
+  mode              ConsultationMode
+  durationMinutes   Int
+  includesRecording Boolean          @default(true)
+  includesReport    Boolean          @default(true)
+
+  // What the customer told us. `details` is validated by zod in M10:
+  //  ASTROLOGY: { dateOfBirth, timeOfBirth, placeOfBirth }
+  //  VASTU:     { propertyType, city, address?, ... }
+  question     String  @db.Text
+  details      Json
+  floorPlanKey String? // private storage key of an uploaded floor plan
+
+  // Pricing snapshot, in paise. amountPaise includes GST.
+  amountPaise       Int
+  taxableValuePaise Int
+  gstAmountPaise    Int
+  gstRatePercent    Decimal @db.Decimal(5, 2)
+  sacCode           String
+  isInterState      Boolean @default(false) // true -> IGST, false -> CGST + SGST
+  billingStateCode  String? // 2-digit GST state code, if we collected it
+
+  // Consent captured on the booking form
+  consentAt       DateTime
+  whatsappConsent Boolean
+  consentVersion  String? // legal "lastUpdated" value at the time
+
+  // Scheduling, set by admin after the call
+  scheduledAt DateTime?
+  meetingLink String?
+  adminNotes  String?   @db.Text
+
+  paidAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  payments      Payment[]
+  files         DeliverableFile[]
+  downloadLinks DownloadLink[]
+  invoice       Invoice?
+  notifications NotificationLog[]
+
+  @@index([customerId])
+  @@index([status, createdAt])
+  @@index([scheduledAt])
+  @@map("bookings")
+}
+
+// -------------------------------------------------------------------------- 
+//                                   Orders                                   
+// -------------------------------------------------------------------------- 
+
+model Order {
+  id     String      @id @default(cuid())
+  ref    String      @unique // e.g. OD-4M8Q2X
+  status OrderStatus @default(PENDING_PAYMENT)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  contactName     String
+  contactEmail    String
+  contactWhatsapp String
+
+  // Shipping address
+  shippingName       String
+  shippingLine1      String
+  shippingLine2      String?
+  shippingCity       String
+  shippingState      String
+  shippingStateCode  String // 2-digit GST state code, decides CGST/SGST vs IGST
+  shippingPostalCode String
+  shippingCountry    String  @default("India")
+
+  // Totals in paise (all include GST)
+  subtotalPaise          Int // items only
+  shippingFeePaise       Int
+  totalPaise             Int
+  totalTaxableValuePaise Int
+  totalGstPaise          Int
+  isInterState           Boolean
+
+  // Fulfilment, set by admin
+  courierName    String?
+  trackingNumber String?
+  trackingUrl    String?
+  shippedAt      DateTime?
+  deliveredAt    DateTime?
+
+  customerNote String? @db.Text
+  adminNotes   String? @db.Text
+
+  consentAt       DateTime
+  whatsappConsent Boolean
+  consentVersion  String?
+
+  paidAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  items         OrderItem[]
+  payments      Payment[]
+  invoice       Invoice?
+  notifications NotificationLog[]
+
+  @@index([customerId])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id      String @id @default(cuid())
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  // Product snapshot (config id, no foreign key)
+  productId   String
+  productSlug String
+  name        String
+  type        ProductType
+  hsnCode     String
+  weightGrams Int?
+
+  quantity          Int
+  unitPricePaise    Int // incl. GST
+  lineTotalPaise    Int // unitPrice x quantity
+  taxableValuePaise Int
+  gstAmountPaise    Int
+  gstRatePercent    Decimal @db.Decimal(5, 2)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// -------------------------------------------------------------------------- 
+//                                  Payments                                  
+// -------------------------------------------------------------------------- 
+
+// One row per Razorpay order. A booking/order can have several if the customer retries.
+// Exactly one of bookingId / orderId is set (enforced by a CHECK constraint, see migrations).
+model Payment {
+  id      String         @id @default(cuid())
+  purpose PaymentPurpose
+  status  PaymentStatus  @default(CREATED)
+
+  bookingId String?
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  orderId   String?
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  amountPaise         Int
+  currency            String @default("INR")
+  refundedAmountPaise Int    @default(0)
+
+  razorpayOrderId   String  @unique
+  razorpayPaymentId String? @unique
+  method            String? // upi, card, netbanking...
+  failureReason     String?
+
+  capturedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([bookingId])
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
+}
+
+// Every webhook we receive. The unique (provider, eventId) makes processing idempotent:
+// insert first; if it already exists, the event is a retry and is skipped.
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  provider    String    @default("razorpay")
+  eventId     String
+  eventType   String
+  payload     Json
+  processedAt DateTime?
+  error       String?   @db.Text
+  receivedAt  DateTime  @default(now())
+
+  @@unique([provider, eventId])
+  @@index([receivedAt])
+  @@map("webhook_events")
+}
+
+// -------------------------------------------------------------------------- 
+//                                Notifications                               
+// -------------------------------------------------------------------------- 
+
+model NotificationLog {
+  id                String         @id @default(cuid())
+  event             String // a key from config/messaging.ts, e.g. "bookingPaymentConfirmed"
+  channel           MessageChannel
+  status            MessageStatus  @default(QUEUED)
+  recipient         String // phone number or email address
+  providerMessageId String?
+  error             String?        @db.Text
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  bookingId  String?
+  booking    Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  orderId    String?
+  order      Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  // Set on the email that replaces a failed WhatsApp message
+  fallbackForId String?
+  fallbackFor   NotificationLog?  @relation("Fallback", fields: [fallbackForId], references: [id], onDelete: SetNull)
+  fallbacks     NotificationLog[] @relation("Fallback")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([bookingId])
+  @@index([orderId])
+  @@index([providerMessageId])
+  @@index([createdAt])
+  @@map("notification_logs")
+}
+
+// -------------------------------------------------------------------------- 
+//                            Digital delivery (M11)                          
+// -------------------------------------------------------------------------- 
+
+// Recording / PDF uploaded by admin to PRIVATE storage after the consultation.
+model DeliverableFile {
+  id          String    @id @default(cuid())
+  bookingId   String
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  kind        FileKind
+  fileName    String
+  storageKey  String    @unique
+  mimeType    String
+  sizeBytes   Int
+  uploadedAt  DateTime  @default(now())
+  deliveredAt DateTime? // when the customer was sent the download link
+
+  @@index([bookingId])
+  @@map("deliverable_files")
+}
+
+// Expiring download link. Only a hash of the token is stored.
+model DownloadLink {
+  id            String    @id @default(cuid())
+  bookingId     String
+  booking       Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tokenHash     String    @unique
+  expiresAt     DateTime
+  maxDownloads  Int
+  downloadCount Int       @default(0)
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([bookingId])
+  @@map("download_links")
+}
+
+// -------------------------------------------------------------------------- 
+//                                  Invoices                                  
+// -------------------------------------------------------------------------- 
+
+// GST invoice numbers must be consecutive per financial year and at most 16 characters
+// (e.g. "INV/26-27/00001"). The number is allocated atomically from InvoiceSequence in M11.
+// Exactly one of bookingId / orderId is set (CHECK constraint, see migrations).
+model Invoice {
+  id            String   @id @default(cuid())
+  number        String   @unique
+  financialYear String // "2026-27"
+  bookingId     String?  @unique
+  booking       Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  orderId       String?  @unique
+  order         Order?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  pdfStorageKey String?
+  issuedAt      DateTime @default(now())
+
+  @@map("invoices")
+}
+
+model InvoiceSequence {
+  financialYear String @id
+  lastNumber    Int    @default(0)
+
+  @@map("invoice_sequences")
 }
