@@ -43,6 +43,7 @@ export function buildEnvSchema(strict: boolean) {
     WHATSAPP_PHONE_NUMBER_ID: required(text()),
     WHATSAPP_ACCESS_TOKEN: required(text()),
     WHATSAPP_VERIFY_TOKEN: required(text()),
+    WHATSAPP_APP_SECRET: required(text()),
 
     // Private file storage (M11)
     R2_ACCOUNT_ID: required(text()),

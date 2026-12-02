@@ -339,6 +339,7 @@ model NotificationLog {
   fallbackForId String?
   fallbackFor   NotificationLog?  @relation("Fallback", fields: [fallbackForId], references: [id], onDelete: SetNull)
   fallbacks     NotificationLog[] @relation("Fallback")
+  payload Json? // what was sent, so a failed WhatsApp can fall back to email
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

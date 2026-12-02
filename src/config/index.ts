@@ -13,6 +13,8 @@ export {
   emailSubjects,
   type MessageEvent,
   type WhatsAppTemplate,
+  whatsappApi,
+  messagingPolicy,
 } from "./messaging";
 export { security } from "./security";
 

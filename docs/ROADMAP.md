@@ -19,7 +19,7 @@ Build modules
 [✅] M3. Static pages: Home, About Us, Contact, legal pages (Razorpay needs these before going live)
 [✅] M4. Database: Prisma schema, migrations, client singleton, seed script
 [✅] M5. Shared server utilities: zod schemas, customer upsert (dedupe by email/WhatsApp), public IDs and signed tokens, rate limiting, spam protection
-[ ] M6. Messaging: Resend email templates, WhatsApp Cloud API helper, WhatsApp-first with email fallback, notification log
+[✅] M6. Messaging: Resend email templates, WhatsApp Cloud API helper, WhatsApp-first with email fallback, notification log
 [ ] M7. Razorpay core: order creation, signature verification, idempotent webhook, payment status handling (shared by shop and bookings)
 [ ] M8. Shop catalog: product listing and detail pages, read through a repository (config now, DB later)
 [ ] M9. Cart and checkout: persistent cart, customer and shipping details, server-side pricing, GST and shipping calculation, payment

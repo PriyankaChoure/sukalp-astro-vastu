@@ -100,3 +100,18 @@ export const emailSubjects: Record<MessageEvent, string> = {
   reminder24h: "Reminder: consultation in 24 hours ({ref})",
   reminder1h: "Reminder: consultation in one hour ({ref})",
 };
+
+export const whatsappApi = {
+  version: "v23.0",
+  timeoutMs: 10_000,
+} as const;
+
+/** Events that should also send email after an attempted or skipped WhatsApp send. */
+export const messagingPolicy: { alwaysEmail: readonly MessageEvent[] } = {
+  alwaysEmail: [
+    "bookingPaymentConfirmed",
+    "bookingScheduled",
+    "orderConfirmed",
+    "consultationFilesReady",
+  ],
+};
