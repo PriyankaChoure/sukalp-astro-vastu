@@ -1,0 +1,11 @@
+export const security = {
+  accessTokenTtlDays: 90,
+  maxJsonBodyBytes: 100_000,
+  rateLimits: {
+    bookingCreate: { limit: 5, windowSeconds: 600, failOpen: true },
+    checkoutCreate: { limit: 10, windowSeconds: 600, failOpen: true },
+    paymentVerify: { limit: 20, windowSeconds: 600, failOpen: true },
+    adminLogin: { limit: 5, windowSeconds: 900, failOpen: false },
+    devDemo: { limit: 3, windowSeconds: 30, failOpen: true },
+  },
+} as const;

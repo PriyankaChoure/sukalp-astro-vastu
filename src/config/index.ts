@@ -14,5 +14,6 @@ export {
   type MessageEvent,
   type WhatsAppTemplate,
 } from "./messaging";
+export { security } from "./security";
 
 // Product and consultation catalogs are excluded to enforce repository access; fonts load separately.
