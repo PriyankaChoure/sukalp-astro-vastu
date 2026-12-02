@@ -18,6 +18,8 @@
     "db:reset": "prisma migrate reset",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:env": "tsx scripts/check-env.ts",
