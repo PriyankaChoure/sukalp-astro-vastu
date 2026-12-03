@@ -5,6 +5,7 @@ export const routes = {
   contact: "/contact",
   consultations: "/consultations",
   shop: "/shop",
+  shopCategory: (slug: string) => `/shop?category=${encodeURIComponent(slug)}`,
   blog: "/blog",
   cart: "/cart",
   checkout: "/checkout",

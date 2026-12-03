@@ -1,12 +1,16 @@
-import { homeContent } from "@/config";
+import { homeContent, routes, shopContent } from "@/config";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqList } from "@/components/marketing/faq-list";
 import { ContentIconBadge } from "@/components/ui/content-icon";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Section, SectionHeading } from "@/components/ui/section";
+import { ProductCard } from "@/components/shop/product-card";
+import { productRepository } from "@/repositories/products";
 
-export default function Home() {
+export default async function HomePage() {
+  const featured = await productRepository.list({ featuredOnly: true, limit: 4 });
+
   return (
     <>
       <Section tone="primary">
@@ -56,7 +60,27 @@ export default function Home() {
         </div>
       </Section>
 
-      <Section tone="muted">
+      {featured.length > 0 ? (
+        <Section tone="muted">
+          <SectionHeading
+            title={shopContent.featured.title}
+            description={shopContent.featured.description}
+            align="center"
+          />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {featured.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+          <div className="mt-8 text-center">
+            <ButtonLink href={routes.shop} variant="outline">
+              View all products
+            </ButtonLink>
+          </div>
+        </Section>
+      ) : null}
+
+      <Section>
         <SectionHeading
           title={homeContent.steps.title}
           description={homeContent.steps.description}
@@ -79,7 +103,7 @@ export default function Home() {
         </ol>
       </Section>
 
-      <Section>
+      <Section tone="muted">
         <SectionHeading title={homeContent.highlights.title} align="center" />
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {homeContent.highlights.items.map((item) => (
@@ -94,7 +118,7 @@ export default function Home() {
         </div>
       </Section>
 
-      <Section tone="muted">
+      <Section>
         <SectionHeading title={homeContent.faqs.title} align="center" />
         <FaqList items={homeContent.faqs.items} />
       </Section>

@@ -18,7 +18,7 @@ export const site = {
   contact: {
     email: "REPLACE_ME",
     phone: "REPLACE_ME",
-    whatsappNumber: "REPLACE_ME",
+    whatsappNumber: "919999999999",
     whatsappDefaultMessage: "Hello, I would like to know more about your services.",
     hours: "Monday-Saturday, 9:00 AM-6:00 PM IST",
   },
