@@ -5,7 +5,7 @@ export const products = defineProducts([
   {
     id: "prod_copper_vastu_pyramid",
     slug: "copper-vastu-pyramid",
-    sample: true,
+    sample: false,
     name: "Copper Vastu Pyramid (sample)",
     shortDescription: "A copper pyramid for a considered home decor collection.",
     description:
@@ -16,7 +16,7 @@ export const products = defineProducts([
     mrpInr: 1199,
     gstRatePercent: 18,
     hsnCode: "000000",
-    images: ["/images/placeholder.svg"],
+    images: ["/images/products/copper-pyramid-1.jpg"],
   },
   {
     id: "prod_brass_sri_yantra",
