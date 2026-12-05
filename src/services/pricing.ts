@@ -1,6 +1,6 @@
 import { business, shipping } from "@/config";
 import { rupeesToPaise } from "@/lib/money";
-import type { Product } from "@/types/catalog";
+import type { Consultation, Product } from "@/types/catalog";
 import type { PricedCart, PricedLine } from "@/types/cart";
 
 export interface PricingRules {
@@ -30,6 +30,26 @@ export function splitGst(gstPaise: number, isInterState: boolean) {
   };
 }
 
+function extractTaxable(amountPaise: number, gstRatePercent: number): number {
+  return Math.round((amountPaise * 100) / (100 + gstRatePercent));
+}
+
+export function priceConsultation(
+  consultation: Pick<Consultation, "pricePaise" | "gstRatePercent">,
+  billingStateCode: string | null = null,
+  rules: PricingRules = getPricingRules(),
+) {
+  if (!rules.pricesIncludeGst) throw new Error("Exclusive GST pricing is not supported");
+  const taxableValuePaise = extractTaxable(consultation.pricePaise, consultation.gstRatePercent);
+  return {
+    amountPaise: consultation.pricePaise,
+    taxableValuePaise,
+    gstAmountPaise: consultation.pricePaise - taxableValuePaise,
+    gstRatePercent: consultation.gstRatePercent,
+    isInterState: billingStateCode !== null && billingStateCode !== rules.businessStateCode,
+  };
+}
+
 export function priceCart(
   items: { product: Product; quantity: number }[],
   shippingStateCode: string | null = null,
@@ -39,7 +59,7 @@ export function priceCart(
 
   const lines: PricedLine[] = items.map(({ product, quantity }) => {
     const lineTotalPaise = product.pricePaise * quantity;
-    const taxableValuePaise = Math.round((lineTotalPaise * 100) / (100 + product.gstRatePercent));
+    const taxableValuePaise = extractTaxable(lineTotalPaise, product.gstRatePercent);
     return {
       productId: product.id,
       slug: product.slug,

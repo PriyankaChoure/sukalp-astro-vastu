@@ -22,7 +22,7 @@ export function isValidIsoDate(value: string): boolean {
   );
 }
 
-function istToday(nowMs = Date.now()) {
+export function todayInIndia(nowMs = Date.now()) {
   const date = new Date(nowMs + 5.5 * 60 * 60 * 1000);
   return date.toISOString().slice(0, 10);
 }
@@ -33,7 +33,7 @@ export const astrologyDetailsSchema = z.object({
     .string()
     .refine(isValidIsoDate, "Enter a valid date of birth")
     .refine((value) => value >= "1900-01-01", "Enter a valid date of birth")
-    .refine((value) => value <= istToday(), "Date of birth cannot be in the future"),
+    .refine((value) => value <= todayInIndia(), "Date of birth cannot be in the future"),
   timeOfBirth: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter the time as HH:MM (24-hour)"),
   placeOfBirth: singleLine("Place of birth", 2, 120),
 });
