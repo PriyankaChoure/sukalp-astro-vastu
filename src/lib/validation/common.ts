@@ -48,7 +48,9 @@ export function multiLine(label: string, min: number, max: number) {
     .transform((value) => cleanText(value, { multiline: true }))
     .pipe(
       z.string().superRefine((value, context) => {
-        if (!value) context.addIssue({ code: "custom", message: `${label} is required` });
+        if (!value && min > 0) {
+          context.addIssue({ code: "custom", message: `${label} is required` });
+        }
         if (value.length > 0 && value.length < min) {
           context.addIssue({
             code: "custom",

@@ -4,6 +4,7 @@ export const security = {
   rateLimits: {
     bookingCreate: { limit: 5, windowSeconds: 600, failOpen: true },
     checkoutCreate: { limit: 10, windowSeconds: 600, failOpen: true },
+    cartQuote: { limit: 60, windowSeconds: 60, failOpen: true },
     paymentVerify: { limit: 20, windowSeconds: 600, failOpen: true },
     adminLogin: { limit: 5, windowSeconds: 900, failOpen: false },
     devDemo: { limit: 3, windowSeconds: 30, failOpen: true },
