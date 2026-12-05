@@ -23,7 +23,7 @@ Build modules
 [✅] M7. Razorpay core: order creation, signature verification, idempotent webhook, payment status handling (shared by shop and bookings)
 [✅] M8. Shop catalog: product listing and detail pages, read through a repository (config now, DB later)
 [✅] M9. Cart and checkout: persistent cart, customer and shipping details, server-side pricing, GST and shipping calculation, payment
-[ ] M10. Consultation booking: category pages, astrology form (birth details and question), Vastu form, consent checkbox, payment
+[✅] M10. Consultation booking: category pages, astrology form (birth details and question), Vastu form, consent checkbox, payment
 [ ] M11. Confirmations, invoices and digital delivery: token-protected confirmation pages, GST invoice PDF, private file storage, expiring download links
 [ ] M12. Admin panel: owner login, dashboard, bookings (set slot, meeting link, status, notify), orders (ship, tracking), customers, payments, upload recording/PDF and deliver
 [ ] M13. Blog: Sanity Studio for the writer, listing and post pages, categories
