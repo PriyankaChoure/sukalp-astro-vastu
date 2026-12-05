@@ -41,7 +41,8 @@ export async function POST(request: Request) {
       return apiError(400, "ORDER_MISMATCH", "Payment does not match this order");
     }
     if (payment.status === "failed") return apiOk({ status: "failed" });
-    if (payment.status !== "captured") return apiOk({ status: "pending" }, { status: 202 });
+    if (payment.status !== "captured")
+      return apiOk({ status: "pending", redirectUrl: confirmationUrl(target) }, { status: 202 });
 
     const outcome = await applyPaymentCaptured({
       razorpayOrderId: body.data.razorpayOrderId,

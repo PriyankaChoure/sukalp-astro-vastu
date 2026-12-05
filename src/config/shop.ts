@@ -19,3 +19,9 @@ export const shopContent = {
   },
   categoryLabels,
 } as const;
+
+export const cartSettings = {
+  maxQuantityPerLine: 10,
+  maxLines: 20,
+  storageKey: "astro-vastu-cart-v1",
+} as const;

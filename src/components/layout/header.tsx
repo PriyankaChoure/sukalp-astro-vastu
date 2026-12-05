@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { NavLink } from "./nav-link";
+import { CartLink } from "@/components/cart/cart-link";
 
 export function Header() {
   return (
@@ -18,6 +19,7 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <CartLink />
           <ButtonLink href={navigation.headerCta.href} size="sm" className="hidden sm:inline-flex">
             {navigation.headerCta.label}
           </ButtonLink>

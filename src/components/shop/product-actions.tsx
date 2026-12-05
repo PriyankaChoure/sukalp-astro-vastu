@@ -1,7 +1,8 @@
 import { MessageCircle } from "lucide-react";
 import { site } from "@/config";
 import { Badge } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { buildWhatsAppLink, isValidWhatsAppNumber } from "@/lib/whatsapp-link";
 import type { Product } from "@/types/catalog";
 
@@ -11,10 +12,7 @@ export function ProductActions({ product }: { product: Product }) {
   return (
     <div className="space-y-3">
       {product.inStock ? (
-        // Module 9 replaces this disabled placeholder with cart behavior.
-        <Button size="lg" fullWidth disabled>
-          Add to cart
-        </Button>
+        <AddToCartButton productId={product.id} />
       ) : (
         <Badge tone="danger">Out of stock</Badge>
       )}
