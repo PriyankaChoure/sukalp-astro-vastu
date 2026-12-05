@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "@/types/catalog";
-import { priceCart, splitGst, type PricingRules } from "./pricing";
+import { priceCart, priceConsultation, splitGst, type PricingRules } from "./pricing";
 
 const rules: PricingRules = {
   businessStateCode: "27",
@@ -85,5 +85,26 @@ describe("splitGst", () => {
   it("splits intrastate and interstate GST", () => {
     expect(splitGst(1001, false)).toEqual({ cgstPaise: 500, sgstPaise: 501, igstPaise: 0 });
     expect(splitGst(1001, true)).toEqual({ cgstPaise: 0, sgstPaise: 0, igstPaise: 1001 });
+  });
+
+  describe("priceConsultation", () => {
+    const consultation = { pricePaise: 110000, gstRatePercent: 18 };
+
+    it("extracts inclusive GST", () => {
+      expect(priceConsultation(consultation, "27", rules)).toMatchObject({
+        taxableValuePaise: 93220,
+        gstAmountPaise: 16780,
+        isInterState: false,
+      });
+    });
+    it("marks only different valid states interstate", () => {
+      expect(priceConsultation(consultation, "29", rules).isInterState).toBe(true);
+      expect(priceConsultation(consultation, null, rules).isInterState).toBe(false);
+    });
+    it("throws for exclusive GST", () => {
+      expect(() =>
+        priceConsultation(consultation, "27", { ...rules, pricesIncludeGst: false }),
+      ).toThrow(/not supported/i);
+    });
   });
 });

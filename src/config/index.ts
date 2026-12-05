@@ -18,5 +18,6 @@ export {
 } from "./messaging";
 export { security } from "./security";
 export { shopContent, cartSettings } from "./shop";
+export { consultationContent } from "./consultation-content";
 
 // Product and consultation catalogs are excluded to enforce repository access; fonts load separately.

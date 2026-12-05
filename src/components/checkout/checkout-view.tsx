@@ -15,31 +15,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormField, Input, Select, Textarea } from "@/components/ui/form";
 import { Turnstile } from "@/components/ui/turnstile";
 import { OrderSummary } from "@/components/cart/order-summary";
-import { openRazorpay } from "./razorpay";
+import { postJson, idFor } from "@/lib/client-api";
+import { usePaymentFlow } from "./use-payment-flow";
+import { PaymentPanel } from "./payment-panel";
 import type { CheckoutParams } from "@/services/payments";
 
 type FieldErrors = Record<string, string>;
-type ApiError = {
-  ok: false;
-  error: {
-    code: string;
-    message: string;
-    fieldErrors?: FieldErrors;
-    issues?: { productId: string }[];
-  };
-};
-type CheckoutResponse =
-  | {
-      ok: true;
-      data: {
-        status: "ready";
-        orderRef: string;
-        checkout: CheckoutParams;
-        confirmationUrl: string;
-      };
-    }
-  | ApiError;
-
 export function CheckoutView() {
   const lines = useCartStore((state) => state.lines);
   const hydrated = useCartStore((state) => state.hydrated);
@@ -65,10 +46,7 @@ export function CheckoutView() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [session, setSession] = useState<{
-    checkout: CheckoutParams;
-    confirmationUrl: string;
-  } | null>(null);
+  const paymentFlow = usePaymentFlow({ onSettled: clear, noun: "order" });
   const formRef = useRef<HTMLFormElement>(null);
 
   const payload = useMemo(
@@ -98,40 +76,6 @@ export function CheckoutView() {
   const setField = (path: keyof typeof fields, value: string) =>
     setFields((current) => ({ ...current, [path]: value }));
 
-  const verifyPayment = async (
-    verification: {
-      razorpayOrderId: string;
-      razorpayPaymentId: string;
-      razorpaySignature: string;
-    },
-    confirmationUrl: string,
-  ) => {
-    try {
-      const response = await fetch("/api/payments/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(verification),
-      });
-      const result = (await response.json()) as
-        | { ok: true; data: { status: "paid" | "pending" | "failed"; redirectUrl?: string } }
-        | ApiError;
-      if (result.ok && (result.data.status === "paid" || result.data.status === "pending")) {
-        clear();
-        window.location.assign(result.data.redirectUrl ?? confirmationUrl);
-      } else if (result.ok && result.data.status === "failed") {
-        setFormError("Payment failed. Please retry.");
-      } else {
-        clear();
-        setFormError(`Verification could not complete. <link to=${confirmationUrl}>`);
-      }
-    } catch {
-      clear();
-      setFormError(
-        `Verification could not complete. Open your confirmation page: ${confirmationUrl}`,
-      );
-    }
-  };
-
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setFormError("");
@@ -142,24 +86,24 @@ export function CheckoutView() {
       setFieldErrors(errors);
       const first = Object.keys(errors)[0];
       if (first) {
-        document.getElementById(first.replace(/\./g, "-"))?.focus();
+        document.getElementById(idFor(first))?.focus();
       }
       return;
     }
     setSubmitting(true);
     setTurnstileKey((value) => value + 1);
     try {
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data),
-      });
-      const result = (await response.json()) as CheckoutResponse;
+      const result = await postJson<{
+        status: "ready";
+        orderRef: string;
+        checkout: CheckoutParams;
+        confirmationUrl: string;
+      }>("/api/checkout", parsed.data);
       if (!result.ok) {
         if (result.error.code === "VALIDATION_FAILED" && result.error.fieldErrors) {
           setFieldErrors(result.error.fieldErrors);
           const first = Object.keys(result.error.fieldErrors)[0];
-          if (first) document.getElementById(first.replace(/\./g, "-"))?.focus();
+          if (first) document.getElementById(idFor(first))?.focus();
         } else if (result.error.code === "CART_CHANGED") {
           setFormError("Your cart changed. Review the items in your cart.");
         } else if (result.error.code === "RATE_LIMITED") {
@@ -169,22 +113,12 @@ export function CheckoutView() {
         }
         return;
       }
-      setSession({ checkout: result.data.checkout, confirmationUrl: result.data.confirmationUrl });
-      if (result.data.checkout.dryRun) return;
-      const opened = await openRazorpay(result.data.checkout, {
-        onSuccess: (verification) =>
-          void verifyPayment(
-            {
-              razorpayOrderId: verification.razorpay_order_id,
-              razorpayPaymentId: verification.razorpay_payment_id,
-              razorpaySignature: verification.razorpay_signature,
-            },
-            result.data.confirmationUrl,
-          ),
-        onDismiss: () => setFormError("Payment window closed. You can open it again."),
-        onFailure: () => setFormError("Payment failed. Please retry."),
+      paymentFlow.startSession({
+        ref: result.data.orderRef,
+        checkout: result.data.checkout,
+        confirmationUrl: result.data.confirmationUrl,
       });
-      if (!opened) setFormError("The payment window could not be loaded.");
+      await paymentFlow.payNow();
     } catch {
       setFormError("Network error. Please try again.");
     } finally {
@@ -192,26 +126,9 @@ export function CheckoutView() {
     }
   };
 
-  const openAgain = async () => {
-    if (!session) return;
-    await openRazorpay(session.checkout, {
-      onSuccess: (verification) =>
-        void verifyPayment(
-          {
-            razorpayOrderId: verification.razorpay_order_id,
-            razorpayPaymentId: verification.razorpay_payment_id,
-            razorpaySignature: verification.razorpay_signature,
-          },
-          session.confirmationUrl,
-        ),
-      onDismiss: () => setFormError("Payment window closed."),
-      onFailure: () => setFormError("Payment failed. Please retry."),
-    });
-  };
-
   const fieldError = (path: string) => fieldErrors[path];
   const inputProps = (path: keyof typeof fields) => ({
-    id: path.replace(/\./g, "-"),
+    id: idFor(path),
     value: fields[path],
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => setField(path, event.target.value),
     "aria-invalid": fieldError(path) ? true : undefined,
@@ -417,34 +334,13 @@ export function CheckoutView() {
               </Link>
             </p>
           ) : null}
-          {session?.checkout.dryRun ? (
-            <div className="mt-4 rounded-md border border-warning p-3">
-              <p className="mb-3 text-sm">Development payment</p>
-              <Button
-                type="button"
-                fullWidth
-                onClick={async () => {
-                  const response = await fetch("/api/dev/payments/complete", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ razorpayOrderId: session.checkout.razorpayOrderId }),
-                  });
-                  const result = await response.json();
-                  if (result.ok) {
-                    clear();
-                    window.location.assign(result.data.redirectUrl);
-                  } else setFormError("Could not simulate payment.");
-                }}
-              >
-                Simulate successful payment
-              </Button>
-            </div>
-          ) : null}
-          {session ? (
-            <Button type="button" variant="outline" fullWidth className="mt-3" onClick={openAgain}>
-              Open payment window again
-            </Button>
-          ) : null}
+          <PaymentPanel
+            session={paymentFlow.session}
+            paymentNote={paymentFlow.paymentNote}
+            showOrderLink={paymentFlow.showOrderLink}
+            onPayAgain={() => void paymentFlow.payNow()}
+            onSimulate={() => void paymentFlow.simulate()}
+          />
           <Button
             type="submit"
             fullWidth

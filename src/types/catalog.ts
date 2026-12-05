@@ -30,3 +30,20 @@ export interface ProductListOptions {
   featuredOnly?: boolean;
   limit?: number;
 }
+
+export interface Consultation {
+  id: string;
+  slug: string;
+  name: string;
+  kind: "ASTROLOGY" | "VASTU";
+  shortDescription: string;
+  description: string;
+  includes: readonly string[];
+  pricePaise: number;
+  gstRatePercent: number;
+  sacCode: string;
+  durationMinutes: number;
+  mode: "PHONE" | "VIDEO";
+  deliverables: { recording: boolean; pdfReport: boolean };
+  sortOrder: number;
+}
