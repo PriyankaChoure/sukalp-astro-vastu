@@ -1,5 +1,6 @@
 // Owners may add shared site configuration exports here; product catalogs stay private to repositories.
 export { routes } from "./routes";
+export { adminRoutes } from "./routes";
 export { site } from "./site";
 export { theme, type Theme } from "./theme";
 export { navigation } from "./navigation";
@@ -19,5 +20,6 @@ export {
 export { security } from "./security";
 export { shopContent, cartSettings } from "./shop";
 export { consultationContent } from "./consultation-content";
+export { adminSettings } from "./admin";
 
 // Product and consultation catalogs are excluded to enforce repository access; fonts load separately.

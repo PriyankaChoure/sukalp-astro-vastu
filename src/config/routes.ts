@@ -22,3 +22,18 @@ export const routes = {
   orderInvoice: (ref: string) => `/order/${ref}/invoice`,
   download: (token: string) => `/download/${token}`,
 } as const;
+
+export const adminRoutes = {
+  home: "/admin",
+  login: "/admin/login",
+  bookings: "/admin/bookings",
+  booking: (ref: string) => `/admin/bookings/${encodeURIComponent(ref)}`,
+  orders: "/admin/orders",
+  order: (ref: string) => `/admin/orders/${encodeURIComponent(ref)}`,
+  orderLabel: (ref: string) => `/admin/orders/${encodeURIComponent(ref)}/label`,
+  customers: "/admin/customers",
+  customer: (id: string) => `/admin/customers/${encodeURIComponent(id)}`,
+  payments: "/admin/payments",
+  webhooks: "/admin/webhooks",
+  activity: "/admin/activity",
+} as const;
