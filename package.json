@@ -17,6 +17,7 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
     "simulate:webhook": "tsx scripts/simulate-razorpay-webhook.ts",
+    "admin:hash": "tsx scripts/admin-hash.ts",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

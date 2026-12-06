@@ -339,7 +339,7 @@ model NotificationLog {
   fallbackForId String?
   fallbackFor   NotificationLog?  @relation("Fallback", fields: [fallbackForId], references: [id], onDelete: SetNull)
   fallbacks     NotificationLog[] @relation("Fallback")
-  payload Json? // what was sent, so a failed WhatsApp can fall back to email
+  payload       Json? // what was sent, so a failed WhatsApp can fall back to email
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -416,4 +416,18 @@ model InvoiceSequence {
   lastNumber    Int    @default(0)
 
   @@map("invoice_sequences")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
+  entityId   String
+  details    Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@map("admin_audit_logs")
 }

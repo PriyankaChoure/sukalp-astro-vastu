@@ -25,7 +25,7 @@ Build modules
 [✅] M9. Cart and checkout: persistent cart, customer and shipping details, server-side pricing, GST and shipping calculation, payment
 [✅] M10. Consultation booking: category pages, astrology form (birth details and question), Vastu form, consent checkbox, payment
 [✅] M11. Confirmations, invoices and digital delivery: token-protected confirmation pages, GST invoice PDF, private file storage, expiring download links
-[ ] M12. Admin panel: owner login, dashboard, bookings (set slot, meeting link, status, notify), orders (ship, tracking), customers, payments, upload recording/PDF and deliver
+[✅] M12. Admin panel: owner login, dashboard, bookings (set slot, meeting link, status, notify), orders (ship, tracking), customers, payments, upload recording/PDF and deliver
 [ ] M13. Blog: Sanity Studio for the writer, listing and post pages, categories
 [ ] M14. SEO and analytics: metadata, sitemap, robots, structured data, GA4 or Plausible
 [ ] M15. Hardening and tests: security review, unit tests for pricing and webhook, a Playwright smoke test of the payment flow, Sentry

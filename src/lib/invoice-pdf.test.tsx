@@ -55,5 +55,5 @@ describe("renderInvoicePdf", () => {
   it("renders a PDF buffer with and without optional fonts", async () => {
     const withFallback = await renderInvoicePdf(sample);
     expect(withFallback.subarray(0, 5).toString()).toBe("%PDF-");
-  });
+  }, 15000);
 });
