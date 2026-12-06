@@ -7,6 +7,9 @@ import { formatInr } from "@/lib/money";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { Badge } from "@/components/ui/badge";
 import { PendingRefresh } from "@/components/checkout/pending-refresh";
+import { StatusTimeline } from "@/components/status/status-timeline";
+import { ButtonLink } from "@/components/ui/button";
+import { routes } from "@/config";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +67,30 @@ export default async function OrderPage({
         {order.status}
       </Badge>
       <p className="mt-3 text-lg">{messages[order.status]}</p>
+      {!["CANCELLED", "EXPIRED"].includes(order.status) ? (
+        <StatusTimeline
+          steps={["Placed", "Paid", "Shipped", "Delivered"]}
+          current={
+            order.status === "PENDING_PAYMENT"
+              ? 0
+              : order.status === "PAID"
+                ? 1
+                : order.status === "SHIPPED"
+                  ? 2
+                  : 3
+          }
+        />
+      ) : null}
+      {["PAID", "SHIPPED", "DELIVERED"].includes(order.status) ? (
+        <ButtonLink
+          href={`${routes.orderInvoice(order.ref)}?t=${encodeURIComponent(searchParams.t ?? "")}`}
+          variant="outline"
+          size="sm"
+          className="mt-5"
+        >
+          Download invoice
+        </ButtonLink>
+      ) : null}
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <div>
           <h2 className="mb-4 font-semibold">Items</h2>

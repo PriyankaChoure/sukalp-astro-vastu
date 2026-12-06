@@ -400,6 +400,7 @@ model Invoice {
   id            String   @id @default(cuid())
   number        String   @unique
   financialYear String // "2026-27"
+  snapshot      Json? // full InvoiceData frozen at issue time
   bookingId     String?  @unique
   booking       Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   orderId       String?  @unique

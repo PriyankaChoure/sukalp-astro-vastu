@@ -59,4 +59,24 @@ export const consultationContent = {
     W: "West",
     NW: "North-West",
   },
+  downloads: {
+    title: "Your consultation files",
+    intro: "Download your consultation recording and written report.",
+    expired: {
+      title: "Link expired",
+      message: "This link has expired. Please contact us and we will send a new one.",
+    },
+    revoked: { title: "Link revoked", message: "This download link is no longer available." },
+    limitReached: {
+      title: "Download limit reached",
+      message: "The download limit for this link has been reached.",
+    },
+    invalid: {
+      title: "Invalid download link",
+      message: "This download link is invalid.",
+    },
+    deliveredNote:
+      "Your recording and report were sent to you on {date}. Please check your WhatsApp or email, or contact us for a new link.",
+    pendingNote: "Your recording and report will be sent after your consultation.",
+  },
 } as const;

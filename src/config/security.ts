@@ -8,5 +8,6 @@ export const security = {
     paymentVerify: { limit: 20, windowSeconds: 600, failOpen: true },
     adminLogin: { limit: 5, windowSeconds: 900, failOpen: false },
     devDemo: { limit: 3, windowSeconds: 30, failOpen: true },
+    downloadFile: { limit: 30, windowSeconds: 600, failOpen: true },
   },
 } as const;

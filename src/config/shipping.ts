@@ -9,5 +9,15 @@ export const shipping = {
   digitalDelivery: {
     linkExpiryDays: 7,
     maxDownloadsPerLink: 5,
+    allowedMimeTypes: [
+      "application/pdf",
+      "audio/mpeg",
+      "audio/mp4",
+      "audio/x-m4a",
+      "audio/wav",
+      "video/mp4",
+      "video/webm",
+    ],
+    maxFileSizeBytes: 524288000,
   },
 } as const;

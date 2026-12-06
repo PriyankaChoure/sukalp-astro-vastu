@@ -17,6 +17,7 @@ import {
 } from "@/lib/razorpay/rules";
 import { bookingPageUrl, orderPageUrl } from "@/lib/urls";
 import { notifyBookingPaid, notifyOrderPaid } from "./notification-events";
+import { issueInvoiceSafely } from "./invoices";
 
 export class PaymentError extends Error {
   constructor(
@@ -326,9 +327,21 @@ export async function applyPaymentCaptured(input: {
 
   if (result.status === "captured") {
     if (result.booking) {
-      await settleWithin(notifyBookingPaid(result.booking), 4000);
+      await settleWithin(
+        Promise.allSettled([
+          issueInvoiceSafely({ type: "booking", id: result.booking.id }),
+          notifyBookingPaid(result.booking),
+        ]),
+        4000,
+      );
     } else if (result.order) {
-      await settleWithin(notifyOrderPaid(result.order), 4000);
+      await settleWithin(
+        Promise.allSettled([
+          issueInvoiceSafely({ type: "order", id: result.order.id }),
+          notifyOrderPaid(result.order),
+        ]),
+        4000,
+      );
     }
     // M11 will issue the GST invoice after capture.
     return { status: "captured" };
