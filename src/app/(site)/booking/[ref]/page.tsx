@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { consultationContent } from "@/config";
+import { consultationContent, routes } from "@/config";
 import { db } from "@/lib/db";
 import { formatInr } from "@/lib/money";
 import { isValidRef } from "@/lib/ids";
@@ -9,6 +9,8 @@ import { formatDateTimeIst } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { PendingRefresh } from "@/components/checkout/pending-refresh";
+import { StatusTimeline } from "@/components/status/status-timeline";
+import { ButtonLink } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +40,10 @@ export default async function BookingPage({
   ) {
     notFound();
   }
-  const booking = await db.booking.findUnique({ where: { ref: params.ref } });
+  const booking = await db.booking.findUnique({
+    where: { ref: params.ref },
+    include: { files: true },
+  });
   if (!booking) notFound();
 
   const messages = {
@@ -89,6 +94,50 @@ export default async function BookingPage({
             <p>We will call you using the WhatsApp number on this booking.</p>
           )}
         </div>
+      ) : null}
+
+      {!["CANCELLED", "EXPIRED"].includes(booking.status) ? (
+        <StatusTimeline
+          steps={["Booked", "Paid", "Scheduled", "Completed"]}
+          current={
+            booking.status === "PENDING_PAYMENT"
+              ? 0
+              : booking.status === "PAID"
+                ? 1
+                : booking.status === "SCHEDULED"
+                  ? 2
+                  : 3
+          }
+        />
+      ) : null}
+      {["PAID", "SCHEDULED", "COMPLETED"].includes(booking.status) ? (
+        <ButtonLink
+          href={`${routes.bookingInvoice(booking.ref)}?t=${encodeURIComponent(searchParams.t ?? "")}`}
+          variant="outline"
+          size="sm"
+          className="mt-5"
+        >
+          Download invoice
+        </ButtonLink>
+      ) : null}
+      {["PAID", "SCHEDULED", "COMPLETED"].includes(booking.status) ? (
+        booking.files.some((file) => file.deliveredAt !== null) ? (
+          <p className="mt-5 text-sm text-muted-foreground">
+            {consultationContent.downloads.deliveredNote.replace(
+              "{date}",
+              formatDateTimeIst(
+                booking.files
+                  .filter((file) => file.deliveredAt !== null)
+                  .map((file) => file.deliveredAt as Date)
+                  .sort((a, b) => b.getTime() - a.getTime())[0] ?? new Date(),
+              ),
+            )}
+          </p>
+        ) : (
+          <p className="mt-5 text-sm text-muted-foreground">
+            {consultationContent.downloads.pendingNote}
+          </p>
+        )
       ) : null}
 
       <dl className="mt-8 grid max-w-xl gap-3">

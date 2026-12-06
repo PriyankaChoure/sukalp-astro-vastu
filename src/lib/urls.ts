@@ -16,3 +16,13 @@ export function orderPageUrl(ref: string): string {
   const token = createAccessToken("order", ref);
   return absoluteUrl(`${routes.orderStatus(ref)}?t=${encodeURIComponent(token)}`);
 }
+
+export function bookingInvoiceUrl(ref: string): string {
+  const token = createAccessToken("booking", ref);
+  return absoluteUrl(`${routes.bookingInvoice(ref)}?t=${encodeURIComponent(token)}`);
+}
+
+export function orderInvoiceUrl(ref: string): string {
+  const token = createAccessToken("order", ref);
+  return absoluteUrl(`${routes.orderInvoice(ref)}?t=${encodeURIComponent(token)}`);
+}

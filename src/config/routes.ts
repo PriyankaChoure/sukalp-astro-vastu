@@ -18,5 +18,7 @@ export const routes = {
   blogPost: (slug: string) => `/blog/${slug}`,
   bookingStatus: (ref: string) => `/booking/${ref}`,
   orderStatus: (ref: string) => `/order/${ref}`,
+  bookingInvoice: (ref: string) => `/booking/${ref}/invoice`,
+  orderInvoice: (ref: string) => `/order/${ref}/invoice`,
   download: (token: string) => `/download/${token}`,
 } as const;
