@@ -20,6 +20,7 @@ export {
 export { security } from "./security";
 export { shopContent, cartSettings } from "./shop";
 export { consultationContent } from "./consultation-content";
+export { blogContent, blogSettings } from "./blog";
 export { adminSettings } from "./admin";
 
 // Product and consultation catalogs are excluded to enforce repository access; fonts load separately.

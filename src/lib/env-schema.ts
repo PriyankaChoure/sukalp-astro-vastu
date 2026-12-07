@@ -65,6 +65,7 @@ export function buildEnvSchema(strict: boolean) {
     // Blog (M13)
     NEXT_PUBLIC_SANITY_PROJECT_ID: required(text()),
     NEXT_PUBLIC_SANITY_DATASET: z.preprocess(blankToUndefined, z.string().default("production")),
+    SANITY_REVALIDATE_SECRET: required(text()),
   });
 }
 
