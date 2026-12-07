@@ -1,4 +1,4 @@
-import { homeContent, routes, shopContent } from "@/config";
+import { blogContent, homeContent, routes, shopContent } from "@/config";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqList } from "@/components/marketing/faq-list";
 import { ContentIconBadge } from "@/components/ui/content-icon";
@@ -7,9 +7,12 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { ProductCard } from "@/components/shop/product-card";
 import { productRepository } from "@/repositories/products";
+import { blogRepository } from "@/repositories/blog";
+import { PostCard } from "@/components/blog/post-card";
 
 export default async function HomePage() {
   const featured = await productRepository.list({ featuredOnly: true, limit: 4 });
+  const latestPosts = await blogRepository.listLatest(3);
 
   return (
     <>
@@ -122,6 +125,26 @@ export default async function HomePage() {
         <SectionHeading title={homeContent.faqs.title} align="center" />
         <FaqList items={homeContent.faqs.items} />
       </Section>
+
+      {latestPosts.length ? (
+        <Section tone="muted">
+          <SectionHeading
+            title={blogContent.latestTitle}
+            description={blogContent.latestDescription}
+            align="center"
+          />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {latestPosts.map((post) => (
+              <PostCard key={post.id} post={post} headingLevel="h3" />
+            ))}
+          </div>
+          <div className="mt-8 text-center">
+            <ButtonLink href={routes.blog} variant="outline">
+              {blogContent.title}
+            </ButtonLink>
+          </div>
+        </Section>
+      ) : null}
 
       <CtaBand
         title={homeContent.closingCta.title}
